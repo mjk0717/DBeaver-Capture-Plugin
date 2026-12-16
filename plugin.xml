@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+  <extension point="org.eclipse.ui.commands">
+    <command id="SQL-Screenshot.export" name="Export as Screenshot..."
+             defaultHandler="capture.ExportHandler"/>
+  </extension>
+  <extension point="org.eclipse.ui.menus">
+    <menuContribution locationURI="popup:org.jkiss.dbeaver.ui.editors.sql.SQLEditor.EditorContext?after=sql.additions">
+      <command commandId="SQL-Screenshot.export" style="push"/>
+    </menuContribution>
+  </extension>
+</plugin>
