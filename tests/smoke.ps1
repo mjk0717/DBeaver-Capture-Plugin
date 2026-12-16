@@ -11,9 +11,9 @@ javac -proc:none --release 21 -encoding UTF-8 -cp "$run\ce\plugins\*" -d "$run\c
 if ($LASTEXITCODE) {throw 'Smoke compile failed'}
 (Get-Content "$root\MANIFEST.MF" -Raw).Replace(' org.jkiss.utils,',(" org.jkiss.dbeaver.registry,"+[Environment]::NewLine+" org.jkiss.utils,")) | Set-Content "$run\mf" -Encoding ascii
 (Get-Content "$root\plugin.xml" -Raw).Replace('</plugin>','<extension point="org.eclipse.ui.startup"><startup class="capture.Smoke"/></extension></plugin>') | Set-Content "$run\plugin.xml" -Encoding ascii
-jar cfm "$run\ce\plugins\SQL-Screenshot_1.2.1.jar" "$run\mf" -C $run plugin.xml -C "$run\classes" capture
+jar cfm "$run\ce\plugins\SQL-Screenshot_1.2.2.jar" "$run\mf" -C $run plugin.xml -C "$run\classes" capture
 if ($LASTEXITCODE) {throw 'Smoke package failed'}
-Add-Content -Path $info -Encoding ascii -Value "SQL-Screenshot,1.2.1,plugins/SQL-Screenshot_1.2.1.jar,4,false"
+Add-Content -Path $info -Encoding ascii -Value "SQL-Screenshot,1.2.2,plugins/SQL-Screenshot_1.2.2.jar,4,false"
 $roaming=$env:APPDATA
 $local=$env:LOCALAPPDATA
 try {

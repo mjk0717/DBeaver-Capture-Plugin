@@ -100,24 +100,43 @@ public class Smoke implements IStartup {
                         int exports;
                         @Override public boolean performFinish() { exports++; return false; }
                     };
-                    var dialog=new ExportDialog(editor.getSite().getShell(),w) {
+                    var dialog=new ExportDialog(editor.getSite().getWorkbenchWindow(),w) {
                         Button button(int id) { return getButton(id); }
+                        void selectStep(int index) {
+                            Tree tree=getPagesTree();
+                            tree.setSelection(tree.getItem(index));
+                            Event event=new Event();
+                            event.item=tree.getItem(index);
+                            tree.notifyListeners(SWT.Selection,event);
+                        }
                         void click(int id) {
                             if (!button(id).getEnabled()) throw new AssertionError("Disabled button "+id);
                             button(id).notifyListeners(SWT.Selection,new Event());
                         }
                         void check(String name, boolean next, boolean export) {
+                            Tree tree=getPagesTree();
+                            if (tree.getItemCount()!=4 || tree.getSelectionCount()!=1
+                                || !tree.getSelection()[0].getText().equals(name)
+                                || tree.getSelection()[0].getImage()==null)
+                                throw new AssertionError("Unexpected sidebar selection at "+name);
                             if (!getCurrentPage().getName().equals(name) || button(NEXT_ID).getEnabled()!=next
-                                || button(FINISH_ID).getEnabled()!=export || w.canFinish()!=export)
+                                || button(BACK_ID).getEnabled()==name.equals("Queries")
+                                || button(OK_ID).getEnabled()!=export || w.canFinish()!=export
+                                || getShell().getDefaultButton()!=button(export ? OK_ID : NEXT_ID))
                                 throw new AssertionError("Unexpected wizard state at "+name);
+                            log.println("Wizard: "+name+" next="+next+" export="+export);
                         }
                     };
                     dialog.create();
                     try{
                         dialog.check("Queries",true,false);
+                        dialog.selectStep(3);
+                        dialog.check("Queries",true,false);
                         var table=(Table)((Composite)dialog.getCurrentPage().getControl()).getChildren()[0];
                         for(var item:table.getItems())item.setChecked(false);
                         table.notifyListeners(SWT.Selection,new Event());
+                        dialog.check("Queries",false,false);
+                        dialog.selectStep(1);
                         dialog.check("Queries",false,false);
                         table.getItem(0).setChecked(true);
                         table.notifyListeners(SWT.Selection,new Event());
@@ -128,6 +147,8 @@ public class Smoke implements IStartup {
                         var folder=(Text)((Composite)dialog.getCurrentPage().getControl()).getChildren()[0];
                         folder.setText("  ");
                         dialog.check("Output",false,false);
+                        dialog.selectStep(3);
+                        dialog.check("Output",false,false);
                         folder.setText(base);
                         dialog.click(NEXT_ID);
                         dialog.check("Confirm",false,true);
@@ -136,9 +157,19 @@ public class Smoke implements IStartup {
                         if(!folder.getText().equals(base))throw new AssertionError("Lost output folder");
                         dialog.click(NEXT_ID);
                         dialog.check("Confirm",false,true);
-                        if(w.exports!=0 || !"Export".equals(dialog.button(FINISH_ID).getText()))
+                        dialog.selectStep(0);
+                        dialog.check("Queries",true,false);
+                        table.getItem(0).setChecked(false);
+                        table.notifyListeners(SWT.Selection,new Event());
+                        dialog.selectStep(3);
+                        dialog.check("Queries",false,false);
+                        table.getItem(0).setChecked(true);
+                        table.notifyListeners(SWT.Selection,new Event());
+                        dialog.selectStep(3);
+                        dialog.check("Confirm",false,true);
+                        if(w.exports!=0 || !"Export".equals(dialog.button(OK_ID).getText()))
                             throw new AssertionError("Unexpected export action");
-                        dialog.click(FINISH_ID);
+                        dialog.click(OK_ID);
                         if(w.exports!=1)throw new AssertionError("Export did not run once");
                     } finally {dialog.close();}
                     return null;
