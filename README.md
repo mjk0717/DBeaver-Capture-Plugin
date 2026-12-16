@@ -2,7 +2,7 @@
 
 Export a SQL query and its first 10 result rows as a single PNG from the DBeaver SQL editor. Select multiple queries to save **one PNG per query**. The image expands to include long SQL statements and columns beyond the visible area of the grid.
 
-**[Download the v1.1.1 installer ZIP](https://github.com/mjk0717/DBeaver-Capture-Plugin/releases/download/v1.1.1/SQL-Screenshot-1.1.1.zip)** · [Release notes and checksum](https://github.com/mjk0717/DBeaver-Capture-Plugin/releases/tag/v1.1.1) · [Full-size 28-column example](samples/wide.png)
+**[Download the v1.2.1 installer ZIP](https://github.com/mjk0717/DBeaver-Capture-Plugin/releases/download/v1.2.1/SQL-Screenshot-1.2.1.zip)** · [Release notes and checksum](https://github.com/mjk0717/DBeaver-Capture-Plugin/releases/tag/v1.2.1) · [Full-size 28-column example](samples/wide.png)
 
 ![SQL query and the first 10 of 25 result rows in one PNG](samples/ten-rows.png)
 
@@ -10,9 +10,9 @@ See [a query with its longest line on line 103](samples/long-sql.png) and [the f
 
 ## Installation
 
-**Upgrading from v1.1.0?** If the installed feature is named **SQL-Screenshot**, use the ZIP below to update it. If you still have the older **SQL Screenshot Export for DBeaver** feature, uninstall it under **Help → About DBeaver → Installation Details → Installed Software** and restart first to avoid duplicate commands.
+**Upgrading from v1.1.x?** If the installed feature is named **SQL-Screenshot**, use the ZIP below to update it. If you still have the older **SQL Screenshot Export for DBeaver** feature, uninstall it under **Help → About DBeaver → Installation Details → Installed Software** and restart first to avoid duplicate commands.
 
-1. Download **SQL-Screenshot-1.1.1.zip** above and leave it zipped. GitHub's **Source code (zip)** contains the project source.
+1. Download **SQL-Screenshot-1.2.1.zip** above and leave it zipped. GitHub's **Source code (zip)** contains the project source.
 2. In DBeaver, go to **Help → Install New Software… → Add… → Archive…** and select the ZIP.
 3. Expand **SQL Editor Extensions** and select **SQL-Screenshot**. You can leave **Group items by category** checked.
 4. Review the installation details, complete the installation, and restart DBeaver normally. DBeaver may ask you to trust the unsigned package.
@@ -23,14 +23,16 @@ In a connected SQL editor, select the statements you want to export, right-click
 
 ![Execute submenu with Export as Screenshot directly below Export from Query](samples/context-menu.png)
 
+In v1.2.1, use **Next** to advance and **Back** to revise your choices. **Export** becomes available only on the final page.
+
 | Wizard page | What to do |
 | --- | --- |
-| Queries | Choose the SELECT statements to run. All listed queries are selected by default. |
+| Queries | Select at least one SELECT statement. All listed queries are selected by default. |
 | Settings | Choose a theme and set the maximum column width. The defaults are the editor theme and 500 px per column. |
 | Output | Choose a destination folder and whether to open it after export. |
-| Confirm | Check the connection name, query count, and destination, then click **Finish**. |
+| Confirm | Review the connection, query count, theme, column width, and destination, then click **Export**. |
 
-> **Finish reruns the selected queries in order on the active connection.** Functions called by a SELECT can modify data. Use trusted queries and a read-only account. The plugin saves SQL text, results, and error messages without redaction.
+> **Export reruns the selected queries in order on the active connection.** Functions called by a SELECT can modify data. Use trusted queries and a read-only account. The plugin saves SQL text, results, and error messages without redaction.
 
 ## Dark mode
 
@@ -69,7 +71,7 @@ If the database returns an error, the plugin saves an image with `_ERROR` before
 
 ## Tested versions
 
-The current SQL-Screenshot v1.1.1 ZIP was installed with p2 on DBeaver Community 26.2.5 for Windows x64. The installed plugin matched the packaged JAR by SHA-256. The H2 2.3.232 integration tests passed on the same DBeaver version.
+The upgrade from SQL-Screenshot v1.1.1 to v1.2.1 was tested with p2 on DBeaver Community 26.2.5 for Windows x64. The installed plugin matched the packaged JAR by SHA-256. The H2 2.3.232 integration tests passed on the same DBeaver version.
 
 The table summarizes tests of the earlier v1.1.0 build before the plugin ID changed. These versions have not been retested with the renamed package.
 
@@ -99,7 +101,7 @@ The build was tested with Windows PowerShell, JDK 25, and DBeaver Community 26.2
 .\package.ps1
 ```
 
-`package.ps1` runs `build.ps1` and uses DBeaver's p2 publishers to package the plugin and assign it to the category defined in `category.xml`. The local build produces `dist\SQL-Screenshot-1.1.1.zip` and `dist\SQL-Screenshot_1.1.1.jar`.
+`package.ps1` runs `build.ps1` and uses DBeaver's p2 publishers to package the plugin and assign it to the category defined in `category.xml`. The local build produces `dist\SQL-Screenshot-1.2.1.zip` and `dist\SQL-Screenshot_1.2.1.jar`.
 
 ### Integration tests
 

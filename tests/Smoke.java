@@ -1,4 +1,6 @@
 package capture;
+import static org.eclipse.jface.dialogs.IDialogConstants.*;
+import org.eclipse.swt.SWT;
 import org.eclipse.ui.*;
 import org.eclipse.swt.widgets.*;
 import org.eclipse.swt.custom.*;
@@ -94,15 +96,50 @@ public class Smoke implements IStartup {
                     return list;
                 });
                 Capture.ui(d,()->{
-                    var w=new ExportWizard(editor,ctx,queries,1);
-                    var dialog=new org.jkiss.dbeaver.ui.dialogs.MultiPageWizardDialog(editor.getSite().getWorkbenchWindow(),w);
+                    var w=new ExportWizard(editor,ctx,queries,1) {
+                        int exports;
+                        @Override public boolean performFinish() { exports++; return false; }
+                    };
+                    var dialog=new ExportDialog(editor.getSite().getShell(),w) {
+                        Button button(int id) { return getButton(id); }
+                        void click(int id) {
+                            if (!button(id).getEnabled()) throw new AssertionError("Disabled button "+id);
+                            button(id).notifyListeners(SWT.Selection,new Event());
+                        }
+                        void check(String name, boolean next, boolean export) {
+                            if (!getCurrentPage().getName().equals(name) || button(NEXT_ID).getEnabled()!=next
+                                || button(FINISH_ID).getEnabled()!=export || w.canFinish()!=export)
+                                throw new AssertionError("Unexpected wizard state at "+name);
+                        }
+                    };
                     dialog.create();
                     try{
-                        for(var page:w.getPages()){
-                            dialog.showPage(page);
-                            log.println(page.getName()+" canFinish "+w.canFinish());
-                        }
-                        if(!w.canFinish())throw new AssertionError("Finish disabled");
+                        dialog.check("Queries",true,false);
+                        var table=(Table)((Composite)dialog.getCurrentPage().getControl()).getChildren()[0];
+                        for(var item:table.getItems())item.setChecked(false);
+                        table.notifyListeners(SWT.Selection,new Event());
+                        dialog.check("Queries",false,false);
+                        table.getItem(0).setChecked(true);
+                        table.notifyListeners(SWT.Selection,new Event());
+                        dialog.click(NEXT_ID);
+                        dialog.check("Settings",true,false);
+                        dialog.click(NEXT_ID);
+                        dialog.check("Output",true,false);
+                        var folder=(Text)((Composite)dialog.getCurrentPage().getControl()).getChildren()[0];
+                        folder.setText("  ");
+                        dialog.check("Output",false,false);
+                        folder.setText(base);
+                        dialog.click(NEXT_ID);
+                        dialog.check("Confirm",false,true);
+                        dialog.click(BACK_ID);
+                        dialog.check("Output",true,false);
+                        if(!folder.getText().equals(base))throw new AssertionError("Lost output folder");
+                        dialog.click(NEXT_ID);
+                        dialog.check("Confirm",false,true);
+                        if(w.exports!=0 || !"Export".equals(dialog.button(FINISH_ID).getText()))
+                            throw new AssertionError("Unexpected export action");
+                        dialog.click(FINISH_ID);
+                        if(w.exports!=1)throw new AssertionError("Export did not run once");
                     } finally {dialog.close();}
                     return null;
                 });

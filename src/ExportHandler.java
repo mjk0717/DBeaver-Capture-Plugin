@@ -5,6 +5,7 @@ import java.util.*;
 import java.util.List;
 import java.lang.reflect.InvocationTargetException;
 import org.eclipse.core.commands.*;
+import org.eclipse.jface.dialogs.IDialogConstants;
 import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.jface.text.ITextSelection;
 import org.eclipse.jface.wizard.*;
@@ -15,7 +16,6 @@ import org.eclipse.swt.widgets.*;
 import org.eclipse.ui.handlers.HandlerUtil;
 import org.jkiss.dbeaver.model.exec.*;
 import org.jkiss.dbeaver.model.sql.*;
-import org.jkiss.dbeaver.ui.dialogs.MultiPageWizardDialog;
 import org.jkiss.dbeaver.ui.editors.sql.SQLEditor;
 
 public class ExportHandler extends AbstractHandler {
@@ -53,8 +53,19 @@ public class ExportHandler extends AbstractHandler {
             return null;
         }
         var wizard = new ExportWizard(editor,context,list,elements.size()-list.size());
-        new MultiPageWizardDialog(editor.getSite().getWorkbenchWindow(),wizard).open();
+        new ExportDialog(shell,wizard).open();
         return null;
+    }
+}
+
+class ExportDialog extends WizardDialog {
+    ExportDialog(Shell parent, ExportWizard wizard) {
+        super(parent,wizard);
+    }
+
+    @Override
+    protected Button createButton(Composite parent, int id, String label, boolean defaultButton) {
+        return super.createButton(parent,id,id==IDialogConstants.FINISH_ID ? "Export" : label,defaultButton);
     }
 }
 
@@ -68,7 +79,7 @@ class ExportWizard extends Wizard {
     private Button open, dark;
     private Text folder;
     private Label summary;
-    private WizardPage confirm;
+    private WizardPage queryPage, outputPage, confirm;
     private final java.util.prefs.Preferences prefs = java.util.prefs.Preferences.userNodeForPackage(ExportWizard.class).node("SQL-Screenshot");
 
     ExportWizard(SQLEditor editor, DBCExecutionContext context, List<Query> queries, int skipped) {
@@ -88,7 +99,7 @@ class ExportWizard extends Wizard {
                 ui.accept(c);
             }
             public void setVisible(boolean visible) {
-                if (visible && this==confirm) update();
+                if (visible && this==confirm) updateSummary();
                 super.setVisible(visible);
             }
         };
@@ -103,7 +114,7 @@ class ExportWizard extends Wizard {
         return b;
     }
     public void addPages() {
-        page("Queries","선택한 SELECT를 순서대로 새로 실행합니다. 제외된 구문 " + skipped + "개",c->{
+        queryPage=page("Queries","내보낼 SELECT를 선택하세요. 제외된 구문 " + skipped + "개",c->{
             table=new Table(c,SWT.CHECK|SWT.BORDER|SWT.V_SCROLL|SWT.H_SCROLL);
             GridData data=new GridData(SWT.FILL,SWT.FILL,true,true);
             data.widthHint=620;
@@ -115,13 +126,13 @@ class ExportWizard extends Wizard {
                 item.setText("%03d  %s    %s".formatted(query.number(),query.label(),query.sql().replaceAll("\\s+"," ")));
                 item.setChecked(true);
             }
-            table.addListener(SWT.Selection,e->update());
+            table.addListener(SWT.Selection,e->queryPage.setPageComplete(!selected().isEmpty()));
             Composite buttons=new Composite(c,SWT.NONE);
             buttons.setLayout(new RowLayout());
             for (boolean checked:new boolean[]{true,false})
                 button(buttons,checked?"전체 선택":"전체 해제",SWT.PUSH).addListener(SWT.Selection,e->{
                     for (var item:table.getItems()) item.setChecked(checked);
-                    update();
+                    queryPage.setPageComplete(checked);
                 });
         });
         page("Settings","PNG 한 장에 SQL 전체와 결과 최대 10행을 담습니다.",c->{
@@ -132,11 +143,11 @@ class ExportWizard extends Wizard {
             dark.setSelection(prefs.getBoolean("dark",false));
             new Label(c,SWT.NONE).setText("해제하면 현재 편집기 테마를 따릅니다. DBeaver 설정은 변경하지 않습니다.\nSQL 실행 오류는 별도 이미지로 저장하고 계속 진행합니다.");
         });
-        page("Output","파일명은 순번과 첫 주석 또는 테이블명으로 정합니다. 중복 파일에는 번호를 붙입니다.",c->{
+        outputPage=page("Output","파일명은 순번과 첫 주석 또는 테이블명으로 정합니다. 중복 파일에는 번호를 붙입니다.",c->{
             folder=new Text(c,SWT.BORDER);
             folder.setLayoutData(new GridData(SWT.FILL,SWT.CENTER,true,false));
+            folder.addModifyListener(e->outputPage.setPageComplete(!folder.getText().isBlank()));
             folder.setText(prefs.get("dir",Path.of(System.getProperty("user.home"),"SQL-Screenshot").toString()));
-            folder.addModifyListener(e->update());
             button(c,"폴더 선택...",SWT.PUSH).addListener(SWT.Selection,e->{
                 DirectoryDialog dialog=new DirectoryDialog(getShell());
                 dialog.setFilterPath(folder.getText());
@@ -146,7 +157,7 @@ class ExportWizard extends Wizard {
             open=button(c,"완료 후 폴더 열기",SWT.CHECK);
             open.setSelection(prefs.getBoolean("open",true));
         });
-        confirm=page("Confirm","Finish를 누르면 현재 연결에서 SQL을 실행합니다.",c->{
+        confirm=page("Confirm","Export를 누르면 현재 연결에서 선택한 SQL을 실행합니다.",c->{
             summary=new Label(c,SWT.WRAP);
             summary.setLayoutData(new GridData(SWT.FILL,SWT.FILL,true,true));
         });
@@ -154,15 +165,13 @@ class ExportWizard extends Wizard {
     private List<Query> selected() {
         return Arrays.stream(table.getItems()).filter(TableItem::getChecked).map(i->(Query)i.getData()).toList();
     }
-    private void update() {
-        if(summary!=null && folder!=null)
-            summary.setText(context.getDataSource().getContainer().getName()+"\n"+selected().size()+"개 SELECT · 최대 10행 · PNG\n"+folder.getText()
-                +"\n\nSELECT 안의 함수도 데이터를 변경할 수 있습니다. 신뢰하는 쿼리와 읽기 전용 계정을 권장합니다.\n이미지에는 SQL, 조회 값, 오류 메시지가 그대로 포함됩니다.");
-        getContainer().updateButtons();
+    private void updateSummary() {
+        summary.setText(context.getDataSource().getContainer().getName()+"\n"+selected().size()+"개 SELECT · 최대 10행 · PNG\n"+folder.getText().strip()
+            +"\n최대 컬럼 너비 "+width.getSelection()+" px · "+(dark.getSelection()?"다크 모드":"현재 편집기 테마")
+            +"\n\nSELECT 안의 함수도 데이터를 변경할 수 있습니다. 신뢰하는 쿼리와 읽기 전용 계정을 권장합니다.\n이미지에는 SQL, 조회 값, 오류 메시지가 그대로 포함됩니다.");
     }
     public boolean canFinish() {
-        return confirm!=null && getContainer().getCurrentPage()==confirm && table!=null && !selected().isEmpty()
-            && folder!=null && !folder.getText().isBlank();
+        return confirm!=null && getContainer().getCurrentPage()==confirm && super.canFinish();
     }
     public boolean performFinish() {
         if (!canFinish() || editor.getExecutionContext()!=context || !context.isConnected()) return false;
