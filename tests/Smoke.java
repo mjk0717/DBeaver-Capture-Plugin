@@ -14,6 +14,38 @@ import java.io.*;
 import java.nio.file.Path;
 
 public class Smoke implements IStartup {
+    private static String contributionId(MenuItem item) {
+        return item.getData() instanceof org.eclipse.jface.action.IContributionItem c ? c.getId() : null;
+    }
+
+    private static void checkExportMenu(Menu menu) {
+        menu.notifyListeners(org.eclipse.swt.SWT.Show, new Event());
+        try {
+            boolean found = false;
+            for (var item : menu.getItems()) {
+                String id = contributionId(item);
+                if ("SQL-Screenshot.export".equals(id)) throw new AssertionError("Duplicate top-level export");
+                if (!"org.jkiss.dbeaver.ui.editors.sql.SQLEditor.execute".equals(id)) continue;
+                Menu execute = item.getMenu();
+                execute.notifyListeners(org.eclipse.swt.SWT.Show, new Event());
+                try {
+                    var items = execute.getItems();
+                    for (int i = 1; i < items.length; i++) {
+                        if ("SQL-Screenshot.export".equals(contributionId(items[i])) &&
+                            "org.jkiss.dbeaver.ui.editors.sql.export.data".equals(contributionId(items[i-1]))) {
+                            found = true;
+                        }
+                    }
+                } finally {
+                    execute.notifyListeners(org.eclipse.swt.SWT.Hide, new Event());
+                }
+            }
+            if (!found) throw new AssertionError("Expected screenshot export after Export from Query in Execute");
+        } finally {
+            menu.notifyListeners(org.eclipse.swt.SWT.Hide, new Event());
+        }
+    }
+
     public void earlyStartup() {
         String base=System.getProperty("capture.test");
         if(base==null)return;
@@ -45,6 +77,7 @@ public class Smoke implements IStartup {
                 Thread.sleep(1200);
                 var editor=Capture.ui(d,()->(org.jkiss.dbeaver.ui.editors.sql.SQLEditor)PlatformUI.getWorkbench().getActiveWorkbenchWindow().getActivePage().getActiveEditor());
                 var queries=Capture.ui(d,()->{
+                    checkExportMenu(editor.getEditorControl().getMenu());
                     var list=new java.util.ArrayList<Query>();
                     String sql=editor.getDocument().get();
                     log.println(sql);

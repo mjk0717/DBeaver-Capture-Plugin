@@ -6,7 +6,7 @@
              defaultHandler="capture.ExportHandler"/>
   </extension>
   <extension point="org.eclipse.ui.menus">
-    <menuContribution locationURI="popup:org.jkiss.dbeaver.ui.editors.sql.SQLEditor.EditorContext?after=sql.additions">
+    <menuContribution locationURI="popup:org.jkiss.dbeaver.ui.editors.sql.SQLEditor.execute?before=additions_plan">
       <command commandId="SQL-Screenshot.export" style="push"/>
     </menuContribution>
   </extension>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<feature id="SQL-Screenshot" label="SQL-Screenshot" version="1.1.0">
+<feature id="SQL-Screenshot" label="SQL-Screenshot" version="1.1.1">
   <description>Save each selected query and its first ten result rows as a PNG.</description>
-  <plugin id="SQL-Screenshot" download-size="0" install-size="0" version="1.1.0" unpack="false"/>
+  <plugin id="SQL-Screenshot" download-size="0" install-size="0" version="1.1.1" unpack="false"/>
 </feature>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<site>
+  <feature id="SQL-Screenshot" version="0.0.0">
+    <category name="sql-editor"/>
+  </feature>
+  <category-def name="sql-editor" label="SQL Editor Extensions"/>
+</site>

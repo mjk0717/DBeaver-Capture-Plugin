@@ -2,7 +2,7 @@
 
 Export a SQL query and its first 10 result rows as a single PNG from the DBeaver SQL editor. Select multiple queries to save **one PNG per query**. The image expands to include long SQL statements and columns beyond the visible area of the grid.
 
-**[Download the v1.1.0 installer ZIP](https://github.com/mjk0717/DBeaver-Capture-Plugin/releases/download/v1.1.0/SQL-Screenshot-1.1.0.zip)** · [Release notes and checksum](https://github.com/mjk0717/DBeaver-Capture-Plugin/releases/tag/v1.1.0) · [Full-size 28-column example](samples/wide.png)
+**[Download the v1.1.1 installer ZIP](https://github.com/mjk0717/DBeaver-Capture-Plugin/releases/download/v1.1.1/SQL-Screenshot-1.1.1.zip)** · [Release notes and checksum](https://github.com/mjk0717/DBeaver-Capture-Plugin/releases/tag/v1.1.1) · [Full-size 28-column example](samples/wide.png)
 
 ![SQL query and the first 10 of 25 result rows in one PNG](samples/ten-rows.png)
 
@@ -10,18 +10,18 @@ See [a query with its longest line on line 103](samples/long-sql.png) and [the f
 
 ## Installation
 
-**Upgrading from an earlier build?** If you have the previous plugin installed, uninstall it under **Help → About DBeaver → Installation Details → Installed Software** and restart DBeaver first. This includes the original v1.1.0 build. The new plugin ID allows both copies to load, which can duplicate the export command. Recheck your export settings after installation.
+**Upgrading from v1.1.0?** If the installed feature is named **SQL-Screenshot**, use the ZIP below to update it. If you still have the older **SQL Screenshot Export for DBeaver** feature, uninstall it under **Help → About DBeaver → Installation Details → Installed Software** and restart first to avoid duplicate commands.
 
-1. Download **SQL-Screenshot-1.1.0.zip** above and leave it zipped. GitHub's **Source code (zip)** contains the project source.
+1. Download **SQL-Screenshot-1.1.1.zip** above and leave it zipped. GitHub's **Source code (zip)** contains the project source.
 2. In DBeaver, go to **Help → Install New Software… → Add… → Archive…** and select the ZIP.
-3. Select **SQL-Screenshot**. If the list is empty, clear **Group items by category**.
+3. Expand **SQL Editor Extensions** and select **SQL-Screenshot**. You can leave **Group items by category** checked.
 4. Review the installation details, complete the installation, and restart DBeaver normally. DBeaver may ask you to trust the unsigned package.
 
 ## Export from the SQL editor
 
-In a connected SQL editor, select the statements you want to export, right-click, and choose **Export as Screenshot...**. With no selection, the plugin searches the entire script for eligible queries.
+In a connected SQL editor, select the statements you want to export, right-click, and choose **Execute → Export as Screenshot...**. The command appears just below **Export from Query**. With no selection, the plugin searches the entire script for eligible queries.
 
-![Export as Screenshot command below File in the SQL editor context menu](samples/context-menu.png)
+![Execute submenu with Export as Screenshot directly below Export from Query](samples/context-menu.png)
 
 | Wizard page | What to do |
 | --- | --- |
@@ -40,7 +40,7 @@ On the **Settings** page, select **Dark mode** to save dark PNGs while using a l
 | --- | --- |
 | [![First 10 of 200 rows in a light theme](samples/light.png)](samples/light.png) | [![The same query exported in dark mode](samples/dark.png)](samples/dark.png) |
 
-Both examples were captured in DBeaver Community 25.3.0. The plugin converts light areas when saving the PNG, so colors may differ from [DBeaver's native dark theme](samples/native-dark.png).
+Both examples were captured in DBeaver Community 26.2.5 with the English UI. The plugin converts light areas when saving the PNG, so colors may differ from [DBeaver's native dark theme](samples/native-dark.png).
 
 ## Example — Export two queries as two PNGs
 
@@ -69,7 +69,7 @@ If the database returns an error, the plugin saves an image with `_ERROR` before
 
 ## Tested versions
 
-The current SQL-Screenshot v1.1.0 ZIP was installed with p2 on DBeaver Community 26.2.5 for Windows x64. The installed plugin matched the packaged JAR by SHA-256. The H2 2.3.232 integration tests passed on the same DBeaver version.
+The current SQL-Screenshot v1.1.1 ZIP was installed with p2 on DBeaver Community 26.2.5 for Windows x64. The installed plugin matched the packaged JAR by SHA-256. The H2 2.3.232 integration tests passed on the same DBeaver version.
 
 The table summarizes tests of the earlier v1.1.0 build before the plugin ID changed. These versions have not been retested with the renamed package.
 
@@ -99,7 +99,7 @@ The build was tested with Windows PowerShell, JDK 25, and DBeaver Community 26.2
 .\package.ps1
 ```
 
-`package.ps1` runs `build.ps1` and uses DBeaver's p2 publisher to create the installer. The local build produces `dist\SQL-Screenshot-1.1.0.zip` and `dist\SQL-Screenshot_1.1.0.jar`.
+`package.ps1` runs `build.ps1` and uses DBeaver's p2 publishers to package the plugin and assign it to the category defined in `category.xml`. The local build produces `dist\SQL-Screenshot-1.1.1.zip` and `dist\SQL-Screenshot_1.1.1.jar`.
 
 ### Integration tests
 
@@ -109,4 +109,4 @@ Download the [H2 2.3.232 JAR](https://repo.maven.apache.org/maven2/com/h2databas
 .\tests\smoke.ps1 -H2Jar C:\tools\h2-2.3.232.jar
 ```
 
-The test script creates a separate DBeaver installation and workspace under `build` and runs against an in-memory H2 database. It checks dark backgrounds in the editor and grid, the 10-row limit, SQL errors, empty results, WITH clauses, 28-column results, 103-line queries, and exclusion of data modification statements. Logs, PNGs, and the test installation remain under `build` after the run.
+The test script creates a separate DBeaver installation and workspace under `build` and runs against an in-memory H2 database. It checks the location of the export command, dark backgrounds in the editor and grid, the 10-row limit, SQL errors, empty results, WITH clauses, 28-column results, 103-line queries, and exclusion of data modification statements. Logs, PNGs, and the test installation remain under `build` after the run.
